@@ -57,12 +57,25 @@ export default async function Dashboard() {
                 </div>
 
                 {a.status === "approved" && (
-                  <Link
-                    href={`/program/${a.id}`}
-                    className="mt-4 inline-block rounded-full bg-[#7ed03b] px-5 py-2 text-sm font-bold"
-                  >
-                    Open program
-                  </Link>
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    {a.payment_status === "unpaid" && (
+                      <Link href={`/pay/${a.id}`} className="rounded-full bg-[#7ed03b] px-5 py-2 text-sm font-bold">
+                        Pay ₹{a.internships?.fee}
+                      </Link>
+                    )}
+                    {a.payment_status === "submitted" && (
+                      <Link href={`/pay/${a.id}`} className="rounded-full border border-blue-200 bg-blue-50 px-5 py-2 text-sm font-bold text-blue-800">
+                        Payment under verification
+                      </Link>
+                    )}
+                    <Link
+                      href={`/program/${a.id}`}
+                      className={`rounded-full px-5 py-2 text-sm font-bold ${a.payment_status === "verified" ? "bg-[#7ed03b]" : "border border-gray-300"
+                        }`}
+                    >
+                      Open program
+                    </Link>
+                  </div>
                 )}
               </div>
             ))}

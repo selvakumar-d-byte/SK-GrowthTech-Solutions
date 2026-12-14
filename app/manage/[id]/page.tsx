@@ -128,6 +128,12 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
             This application is not approved yet, so tasks cannot be unlocked.
           </p>
         )}
+
+        {a.status === "approved" && a.payment_status !== "verified" && (
+          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Payment is not verified yet, so tasks cannot be unlocked for this student.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -170,7 +176,7 @@ export default async function ManagePage({ params }: { params: Promise<{ id: str
                     {stateLabel[state]}
                   </span>
 
-                  {a.status === "approved" && (
+                   {a.status === "approved" && a.payment_status === "verified" && (
                     <>
                       <form action={unlockTask} className="flex items-center gap-2">
                         <input type="hidden" name="application_id" value={id} />

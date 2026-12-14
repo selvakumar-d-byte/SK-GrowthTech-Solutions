@@ -61,7 +61,7 @@ export default async function ProgramPage({
 
   const { data: app } = await supabase
     .from("applications")
-    .select("id, status, internships(title, duration_days)")
+    .select("id, status, payment_status, internships(title, fee, duration_days)")
     .eq("id", id)
     .eq("student_id", user.id)
     .maybeSingle();
@@ -127,6 +127,33 @@ export default async function ProgramPage({
           </Link>
           <h1 className="text-2xl font-extrabold sm:text-3xl">{a.internships?.title}</h1>
         </div>
+
+        <div className="flex items-center gap-4">
+          <Link
+            href="/dashboard"
+            aria-label="Back to dashboard"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 text-lg transition hover:bg-gray-50"
+          >
+            ←
+          </Link>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">{a.internships?.title}</h1>
+        </div>
+
+        {a.payment_status !== "verified" && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
+            <p className="text-sm text-amber-900">
+              {a.payment_status === "submitted"
+                ? "Your payment is being verified. Tasks are unlocked after verification."
+                : "Pay the program fee to get your tasks unlocked."}
+            </p>
+            <Link
+              href={`/pay/${id}`}
+              className="rounded-full bg-[#111] px-5 py-2 text-sm font-bold text-white"
+            >
+              {a.payment_status === "submitted" ? "View status" : `Pay ₹${a.internships?.fee}`}
+            </Link>
+          </div>
+        )}
 
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           <div className="rounded-2xl bg-[#e3ecff] p-6">

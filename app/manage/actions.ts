@@ -25,10 +25,10 @@ export async function unlockTask(formData: FormData) {
 
   const { data: app } = await supabase
     .from("applications")
-    .select("status")
+    .select("status, payment_status")
     .eq("id", applicationId)
     .maybeSingle();
-  if (app?.status !== "approved") return;
+  if (app?.status !== "approved" || app?.payment_status !== "verified") return;
 
   const deadline = new Date(Date.now() + days * 86400000).toISOString();
   await supabase

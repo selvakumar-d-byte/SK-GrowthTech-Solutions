@@ -8,6 +8,10 @@ export const SITE = {
   fee: 700,
   refundDays: 7,
   jurisdiction: "Chennai, Tamil Nadu, India",
-  // Set NEXT_PUBLIC_SITE_URL in Vercel after deploy, with https:// (ex: https://skgrowthtech.vercel.app)
+  // Your BUSINESS bank account UPI ID, e.g. skgrowthtech@okhdfcbank. Leave empty to keep payments closed.
+  upiId: "dselvakumar2007-1@okhdfcbank",
+  // Payee name, same as the name on the bank account
+  upiName: "SK GrowthTech Solutions",
+  // Set NEXT_PUBLIC_SITE_URL in Vercel with https:// (ex: https://skgrowthtech.vercel.app)
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 };

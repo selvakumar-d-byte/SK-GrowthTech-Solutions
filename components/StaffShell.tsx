@@ -6,7 +6,7 @@ import { signOut } from "@/app/actions";
 import { Avatar } from "@/components/ui";
 
 type Role = "admin" | "mentor";
-type IconName = "apps" | "users" | "book" | "cap" | "tasks" | "bell" | "calendar" | "logout" | "site";
+type IconName = "apps" | "users" | "book" | "cap" | "tasks" | "bell" | "calendar" | "wallet" | "logout" | "site";
 
 function Icon({ name }: { name: IconName }) {
     const common = {
@@ -71,6 +71,14 @@ function Icon({ name }: { name: IconName }) {
                 <path d="M3.5 10h17M8 3v4M16 3v4" />
             </svg>
         );
+    if (name === "wallet")
+        return (
+            <svg {...common}>
+                <path d="M3 7a2 2 0 012-2h13v4" />
+                <path d="M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2z" />
+                <circle cx="16.5" cy="14.5" r="1" />
+            </svg>
+        );
     if (name === "logout")
         return (
             <svg {...common}>
@@ -96,12 +104,13 @@ const items: Record<
             icon: "apps",
             active: (p) => p === "/admin" || p.startsWith("/manage"),
         },
+            { href: "/admin/payments", label: "Payments", icon: "wallet", active: (p) => p.startsWith("/admin/payments") },
         { href: "/admin/internships", label: "Internships", icon: "book", active: (p) => p.startsWith("/admin/internships") },
         { href: "/admin/students", label: "Students", icon: "cap", active: (p) => p.startsWith("/admin/students") },
         { href: "/admin/mentors", label: "Mentors", icon: "users", active: (p) => p.startsWith("/admin/mentors") },
         { href: "/admin/tasks", label: "Tasks", icon: "tasks", active: (p) => p.startsWith("/admin/tasks") },
         { href: "/admin/announcements", label: "Announcements", icon: "bell", active: (p) => p.startsWith("/admin/announcements") },
-            { href: "/admin/batches", label: "Batches", icon: "calendar", active: (p) => p.startsWith("/admin/batches") },
+        { href: "/admin/batches", label: "Batches", icon: "calendar", active: (p) => p.startsWith("/admin/batches") },
     ],
     mentor: [
         {
