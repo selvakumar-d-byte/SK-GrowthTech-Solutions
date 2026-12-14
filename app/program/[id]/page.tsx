@@ -128,17 +128,6 @@ export default async function ProgramPage({
           <h1 className="text-2xl font-extrabold sm:text-3xl">{a.internships?.title}</h1>
         </div>
 
-        <div className="flex items-center gap-4">
-          <Link
-            href="/dashboard"
-            aria-label="Back to dashboard"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 text-lg transition hover:bg-gray-50"
-          >
-            ←
-          </Link>
-          <h1 className="text-2xl font-extrabold sm:text-3xl">{a.internships?.title}</h1>
-        </div>
-
         {a.payment_status !== "verified" && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
             <p className="text-sm text-amber-900">
