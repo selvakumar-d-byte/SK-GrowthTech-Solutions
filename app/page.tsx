@@ -6,6 +6,7 @@ import CountUp from "@/components/CountUp";
 import Tilt from "@/components/Tilt";
 import Faq from "@/components/Faq";
 import Footer from "@/components/Footer";
+import Splash from "@/components/Splash";
 import { createClient } from "@/lib/supabase/server";
 
 const wrap = "mx-auto max-w-7xl px-6 sm:px-10 lg:px-12";
@@ -49,6 +50,7 @@ export default async function Home() {
 
   return (
     <>
+      <Splash />
       <Navbar />
       <main>
         {/* Hero */}

@@ -79,3 +79,109 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .drawer-panel, .drawer-backdrop { animation: none; }
 }
+
+/* Logo reveal splash (home page, first visit per tab) */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #111;
+  cursor: pointer;
+  animation: splash-out 0.7s cubic-bezier(0.76, 0, 0.24, 1) 1.7s forwards;
+}
+.splash-done .splash {
+  display: none;
+}
+@keyframes splash-out {
+  from { transform: translateY(0); visibility: visible; }
+  to { transform: translateY(-100%); visibility: hidden; }
+}
+
+.splash-inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 22px);
+}
+.splash-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(64px, 16vw, 92px);
+  height: clamp(64px, 16vw, 92px);
+  border-radius: 22px;
+  background: #1d1d1d;
+  border: 1px solid #2c2c2c;
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(30px, 8vw, 44px);
+  letter-spacing: -0.04em;
+  animation: splash-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.1s both;
+}
+.splash-mark .k {
+  color: #7ed03b;
+}
+.splash-name {
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(26px, 7vw, 40px);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  animation: splash-slide 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both;
+}
+.splash-sub {
+  margin-top: 4px;
+  color: #9a9a9a;
+  font-size: clamp(10px, 2.6vw, 13px);
+  letter-spacing: 0.35em;
+  animation: splash-fade 0.6s ease 0.95s both;
+}
+.splash-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 14vh;
+  width: min(220px, 50vw);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2a2a2a;
+  transform: translateX(-50%);
+}
+.splash-bar span {
+  display: block;
+  height: 100%;
+  background: #7ed03b;
+  transform-origin: left;
+  animation: splash-load 1.3s cubic-bezier(0.4, 0, 0.2, 1) 0.25s both;
+}
+
+@keyframes splash-pop {
+  from { opacity: 0; transform: scale(0.5) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-slide {
+  from { opacity: 0; transform: translateX(-24px); clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+@keyframes splash-fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-load {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* While the splash plays, hold the hero animation until the curtain lifts */
+html:not(.splash-done) .hero-d1 { animation-delay: 1.55s; }
+html:not(.splash-done) .hero-d2 { animation-delay: 1.65s; }
+html:not(.splash-done) .hero-d3 { animation-delay: 1.75s; }
+html:not(.splash-done) .hero-d4 { animation-delay: 1.85s; }
+html:not(.splash-done) .hero-d5 { animation-delay: 1.95s; }
+html:not(.splash-done) .hero-img { animation-delay: 1.7s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash { display: none; }
+}

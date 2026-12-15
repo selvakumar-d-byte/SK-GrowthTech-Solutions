@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { setApplicationStatus, setPaymentStatus } from "@/app/admin/actions";
 import ApproveForm from "@/components/ApproveForm";
+import BulkBar from "@/components/BulkBar";
+import SelectAll from "@/components/SelectAll";
 import { Avatar, PageHeader, Pill, StatCard, paymentLabel } from "@/components/ui";
 
 const fmtDate = (d: string) =>
@@ -62,9 +64,9 @@ const qs = (p: Record<string, string>) => {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; batch?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; batch?: string; ok?: string; error?: string; t?: string }>;
 }) {
-  const { status = "all", q = "", batch = "all" } = await searchParams;
+  const { status = "all", q = "", batch = "all", ok, error, t } = await searchParams;
   const supabase = await createClient();
 
   const [{ data }, { data: batchRows }] = await Promise.all([
@@ -97,6 +99,7 @@ export default async function AdminPage({
   });
 
   const tabHref = (key: string) => `/admin${qs({ status: key, q, batch })}`;
+  const backUrl = `/admin${qs({ status, q, batch })}`;
 
   return (
     <div className="space-y-6">
@@ -122,6 +125,9 @@ export default async function AdminPage({
           </a>
         </div>
       </PageHeader>
+
+      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {ok && <p className="rounded-xl bg-[#e6f6d3] px-4 py-3 text-sm text-[#2f6b0f]">{ok}</p>}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total applications" value={scoped.length} />
@@ -173,24 +179,41 @@ export default async function AdminPage({
           </form>
         </div>
 
+        {list.length > 0 && (
+          <BulkBar key={t ?? "bar"} batches={activeBatches} defaultBatchId={defaultBatchId} back={backUrl} />
+        )}
+
         {list.length === 0 ? (
           <div className="px-6 py-16 text-center text-gray-500">No applications match this view.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] text-left text-sm">
+            <table className="w-full min-w-[960px] text-left text-sm">
               <thead className="text-xs uppercase tracking-wide text-gray-500">
                 <tr>
-                  <th className="px-5 py-3 font-semibold">Student</th>
+                  <th className="w-10 px-5 py-3">
+                    <SelectAll />
+                  </th>
+                  <th className="px-3 py-3 font-semibold">Student</th>
                   <th className="px-5 py-3 font-semibold">Internship</th>
                   <th className="px-5 py-3 font-semibold">Application</th>
                   <th className="px-5 py-3 font-semibold">Payment</th>
                   <th className="px-5 py-3 text-right font-semibold">Tasks</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody key={t ?? "rows"}>
                 {list.map((a) => (
                   <tr key={a.id} className="border-t border-gray-100 align-top">
                     <td className="px-5 py-4">
+                      <input
+                        type="checkbox"
+                        name="ids"
+                        value={a.id}
+                        form="bulk-form"
+                        aria-label={`Select ${a.profiles?.full_name ?? "application"}`}
+                        className="h-4 w-4 cursor-pointer rounded border-gray-300"
+                      />
+                    </td>
+                    <td className="px-3 py-4">
                       <div className="flex items-center gap-3">
                         <Avatar name={a.profiles?.full_name} />
                         <div className="min-w-0">

@@ -32,9 +32,16 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
+// Runs before first paint: skips the splash if it was already shown in this tab.
+// Open the site with ?splash=1 to force it again (handy for testing).
+const splashCheck = `try{if(location.search.indexOf("splash=1")>-1){sessionStorage.removeItem("skgt_splash")}else if(sessionStorage.getItem("skgt_splash")){document.documentElement.classList.add("splash-done")}}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: splashCheck }} />
+      </head>
       <body className={`${poppins.className} overflow-x-clip bg-white text-[#111] antialiased`}>
         <ScrollReset />
         <ScrollProgress />
