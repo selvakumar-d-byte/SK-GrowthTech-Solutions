@@ -677,12 +677,11 @@ html.splash-done .splash {
 
 /* HERO ANIMATION DELAY */
 
-html:not(.splash-done) .hero-d1 { animation-delay: 1.55s; }
-html:not(.splash-done) .hero-d2 { animation-delay: 1.65s; }
-html:not(.splash-done) .hero-d3 { animation-delay: 1.75s; }
-html:not(.splash-done) .hero-d4 { animation-delay: 1.85s; }
-html:not(.splash-done) .hero-d5 { animation-delay: 1.95s; }
-html:not(.splash-done) .hero-img { animation-delay: 1.7s; }
+html:not(.splash-done) .hero-in,
+html:not(.splash-done) .hero-img {
+  animation: none;
+  opacity: 0;
+}
 
 /* MOBILE */
 
@@ -714,12 +713,7 @@ html:not(.splash-done) .hero-img { animation-delay: 1.7s; }
 
 @media (prefers-reduced-motion: reduce) {
   .splash {
-    transition: none;
-  }
-
-  .splash * {
-    animation-duration: .01ms !important;
-    animation-delay: 0ms !important;
+    display: none;
   }
 }
 
@@ -894,4 +888,12 @@ html.splash-done .splash {
   .portal-spotlight {
     height: 350px;
   }
+}
+
+
+@media (max-width: 640px) {
+  .splash-bg-glow { filter: blur(80px); }
+  .splash-grid,
+  .portal-spotlight,
+  .portal-particle { display: none; }
 }

@@ -1,49 +1,45 @@
-
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const KEY = "skgt_splash";
+// Plays the whole animation this many times faster: 2.2 turns the 8.5 second intro into about 4 seconds.
+const SPEED = 2.2;
+
+const closeSplash = () => document.documentElement.classList.add("splash-done");
 
 export default function Splash() {
+  const ref = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        try {
-            sessionStorage.setItem(KEY, "1");
-        } catch { }
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(KEY, "1");
+    } catch {}
 
-        let closed = false;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      closeSplash();
+      return;
+    }
 
-        const closeSplash = () => {
-            if (closed) return;
-            closed = true;
-            document.documentElement.classList.add("splash-done");
-        };
+    ref.current?.getAnimations?.({ subtree: true }).forEach((a) => {
+      a.playbackRate = SPEED;
+    });
 
-        const minTimer = window.setTimeout(() => {
-            if (document.readyState === "complete") {
-                closeSplash();
-            } else {
-                window.addEventListener("load", closeSplash, { once: true });
-            }
-        }, 8500);
+    const minTimer = window.setTimeout(() => {
+      if (document.readyState === "complete") closeSplash();
+      else window.addEventListener("load", closeSplash, { once: true });
+    }, Math.round(8500 / SPEED));
+    const maxTimer = window.setTimeout(closeSplash, Math.round(12000 / SPEED));
 
-        const maxTimer = window.setTimeout(closeSplash, 12000);
-
-        return () => {
-            window.clearTimeout(minTimer);
-            window.clearTimeout(maxTimer);
-            window.removeEventListener("load", closeSplash);
-        };
-    }, []);
-
-
-    const closeSplash = () => {
-        document.documentElement.classList.add("splash-done");
+    return () => {
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+      window.removeEventListener("load", closeSplash);
     };
+  }, []);
 
-    return (
-        <div className="splash" aria-label="Loading SK GrowthTech Solutions">
+  return (
+        <div ref={ref} className="splash" aria-label="Loading SK GrowthTech Solutions">
             <div className="splash-bg-glow" />
             <div className="splash-grid" />
             <div className="splash-vignette" />
@@ -141,7 +137,7 @@ export default function Splash() {
 
 
                     <h1 className="splash-brand-heading">
-                        {Array.from("SK GROWTH TECH SOLUTIONS").map((letter, index) => (
+                        {Array.from("SK GROWTHTECH SOLUTIONS").map((letter, index) => (
                             <span
                                 key={index}
                                 className="brand-letter"

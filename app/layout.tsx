@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
 // Runs before first paint: skips the splash if it was already shown in this tab.
 // Open the site with ?splash=1 to force it again (handy for testing).
-const splashCheck = `try{if(location.search.indexOf("splash=1")>-1){sessionStorage.removeItem("skgt_splash")}else if(sessionStorage.getItem("skgt_splash")){document.documentElement.classList.add("splash-done")}}catch(e){}`;
+const splashCheck = `var d=document.documentElement;try{if(location.search.indexOf("splash=1")>-1){sessionStorage.removeItem("skgt_splash")}else if(sessionStorage.getItem("skgt_splash")||matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("splash-done")}}catch(e){}setTimeout(function(){d.classList.add("splash-done")},7000);`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
