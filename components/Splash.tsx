@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 const KEY = "skgt_splash";
-// Plays the whole animation this many times faster: 2.2 turns the 8.5 second intro into about 4 seconds.
+// Desktop: plays the cinematic intro this many times faster (8.5s becomes about 4s).
 const SPEED = 2.2;
 
 const closeSplash = () => document.documentElement.classList.add("splash-done");
@@ -21,15 +21,22 @@ export default function Splash() {
       return;
     }
 
-    ref.current?.getAnimations?.({ subtree: true }).forEach((a) => {
-      a.playbackRate = SPEED;
-    });
+    const lite = document.documentElement.classList.contains("splash-lite");
+
+    if (!lite) {
+      ref.current?.getAnimations?.({ subtree: true }).forEach((a) => {
+        a.playbackRate = SPEED;
+      });
+    }
+
+    const minMs = lite ? 2600 : Math.round(8500 / SPEED);
+    const maxMs = lite ? 4500 : Math.round(12000 / SPEED);
 
     const minTimer = window.setTimeout(() => {
       if (document.readyState === "complete") closeSplash();
       else window.addEventListener("load", closeSplash, { once: true });
-    }, Math.round(8500 / SPEED));
-    const maxTimer = window.setTimeout(closeSplash, Math.round(12000 / SPEED));
+    }, minMs);
+    const maxTimer = window.setTimeout(closeSplash, maxMs);
 
     return () => {
       window.clearTimeout(minTimer);

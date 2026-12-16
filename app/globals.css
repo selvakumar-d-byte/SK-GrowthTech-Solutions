@@ -897,3 +897,109 @@ html.splash-done .splash {
   .portal-spotlight,
   .portal-particle { display: none; }
 }
+
+/* ==========================================
+   LITE SPLASH (phones and low-power devices)
+   Only transform and opacity animations, no filters, no blur, no 3D.
+========================================== */
+
+@keyframes lite-pop {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lite-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lite-load {
+  to { transform: scaleX(1); }
+}
+
+html.splash-lite .splash {
+  perspective: none;
+  transform: none;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+html.splash-lite.splash-done .splash {
+  transform: none;
+}
+
+/* Background: a flat gradient instead of a huge blur */
+html.splash-lite .splash-bg-glow {
+  width: 420px;
+  height: 420px;
+  filter: none;
+  opacity: 1;
+  animation: none;
+  background: radial-gradient(circle, rgba(126, 208, 59, 0.22), transparent 68%);
+}
+
+/* Remove the heavy layers */
+html.splash-lite .splash-grid,
+html.splash-lite .splash-vignette,
+html.splash-lite .portal-ring-back,
+html.splash-lite .portal-ring-front,
+html.splash-lite .portal-core,
+html.splash-lite .portal-spotlight,
+html.splash-lite .portal-energy-burst,
+html.splash-lite .portal-energy-flash,
+html.splash-lite .portal-beam,
+html.splash-lite .portal-particle,
+html.splash-lite .splash-logo-glint,
+html.splash-lite .splash-logo-aura,
+html.splash-lite .splash-logo-shadow {
+  display: none;
+}
+
+html.splash-lite .portal-scene {
+  perspective: none;
+  transform-style: flat;
+}
+
+/* One simple rotating ring */
+html.splash-lite .portal-ring-main {
+  opacity: 0.9;
+  box-shadow: none;
+  animation: portal-ring-rotate 4s linear infinite;
+}
+
+/* The SK mark: shown solid, no stroke-draw, no filters */
+html.splash-lite .splash-logo-wrap {
+  perspective: none;
+  transform-style: flat;
+}
+html.splash-lite .splash-logo-3d {
+  transform-style: flat;
+  animation: lite-pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+html.splash-lite .sk-letter {
+  filter: none;
+  animation: none;
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  fill-opacity: 1;
+  stroke-width: 1px;
+}
+
+/* Brand text: fades in as one block instead of 24 blurred letters */
+html.splash-lite .splash-brand-text {
+  animation: lite-fade 0.5s ease 0.5s both;
+}
+html.splash-lite .splash-brand-text h1 {
+  text-shadow: none;
+}
+html.splash-lite .brand-letter {
+  animation: none;
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* Progress bar */
+html.splash-lite .splash-loading {
+  animation: lite-fade 0.4s ease 0.7s both;
+}
+html.splash-lite .splash-loading-track span {
+  box-shadow: none;
+  animation: lite-load 1.6s linear 0.8s forwards;
+}
