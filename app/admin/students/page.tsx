@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetch-all";
+import { listAllUsers } from "@/lib/auth-users";
 import Drawer from "@/components/Drawer";
 import DangerZone from "@/components/DangerZone";
-import { Avatar, PageHeader, Pill, StatCard, paymentLabel } from "@/components/ui";
+import { Alert, Avatar, EmptyState, PageHeader, Pill, ProgressBar, StatCard, paymentLabel } from "@/components/ui";
+import { btn, ui } from "@/lib/admin-ui";
 
 const chip: Record<string, string> = {
-  approved: "bg-[#e6f6d3] text-[#2f6b0f]",
+  approved: "bg-[#E6F6D3] text-[#2F6B0F]",
   pending: "bg-amber-50 text-amber-700",
   rejected: "bg-red-50 text-red-700",
 };
@@ -23,6 +26,19 @@ const fmtDate = (d?: string | null) =>
 
 const isBanned = (until?: string | null) => !!until && new Date(until) > new Date();
 
+function Internships({ list }: { list: any[] }) {
+  if (!list?.length) return <span className="text-xs text-[#A3A3A3]">Not applied</span>;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {list.map((a: any) => (
+        <span key={a.id} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${chip[a.status]}`}>
+          {a.internships?.title?.replace(" Internship", "")}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export default async function StudentsPage({
   searchParams,
 }: {
@@ -30,41 +46,43 @@ export default async function StudentsPage({
 }) {
   const { q = "", student: selectedId, ok, error } = await searchParams;
   const supabase = await createClient();
-
-  const { data } = await supabase
-    .from("profiles")
-    .select("id, full_name, phone, college, course, year, created_at, applications(id, status, internships(title))")
-    .eq("role", "student")
-    .order("created_at", { ascending: false });
-
   const admin = createAdminClient();
-  const { data: list } = await admin.auth.admin.listUsers({ perPage: 200 });
-  const emailById = new Map((list?.users ?? []).map((u) => [u.id, u.email ?? ""]));
-  const bannedById = new Map(
-    (list?.users ?? []).map((u) => [u.id, isBanned((u as any).banned_until)])
-  );
 
-  const all: any[] = data ?? [];
+  const [all, authUsers] = await Promise.all([
+    fetchAllRows<any>((from, to) =>
+      supabase
+        .from("profiles")
+        .select("id, full_name, phone, college, course, year, created_at, applications(id, status, internships(title))")
+        .eq("role", "student")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
+    ),
+    listAllUsers(admin),
+  ]);
+
+  const userById = new Map(authUsers.map((u) => [u.id, u]));
+  const emailOf = (id: string) => userById.get(id)?.email ?? "";
+  const bannedOf = (id: string) => isBanned(userById.get(id)?.bannedUntil);
+
   const needle = q.trim().toLowerCase();
   const students = all.filter((s) => {
     if (!needle) return true;
-    const hay = `${s.full_name ?? ""} ${s.college ?? ""} ${s.phone ?? ""} ${emailById.get(s.id) ?? ""}`.toLowerCase();
+    const hay = `${s.full_name ?? ""} ${s.college ?? ""} ${s.phone ?? ""} ${emailOf(s.id)}`.toLowerCase();
     return hay.includes(needle);
   });
 
   const enrolled = all.filter((s) => s.applications?.some((a: any) => a.status === "approved")).length;
   const noApp = all.filter((s) => !s.applications?.length).length;
-  const bannedCount = all.filter((s) => bannedById.get(s.id)).length;
+  const bannedCount = all.filter((s) => bannedOf(s.id)).length;
 
   const baseHref = `/admin/students${q ? `?q=${encodeURIComponent(q)}` : ""}`;
-  const viewHref = (id: string) =>
-    `/admin/students?${q ? `q=${encodeURIComponent(q)}&` : ""}student=${id}`;
+  const viewHref = (id: string) => `/admin/students?${q ? `q=${encodeURIComponent(q)}&` : ""}student=${id}`;
 
   // Selected student (drawer)
   const sel: any = selectedId ? all.find((s) => s.id === selectedId) : null;
   let apps: any[] = [];
   let approvedSubs: any[] = [];
-  let authUser: any = null;
 
   if (sel) {
     const { data: appsData } = await supabase
@@ -83,20 +101,17 @@ export default async function StudentsPage({
         .in("application_id", ids);
       approvedSubs = subs ?? [];
     }
-
-    const { data: u } = await admin.auth.admin.getUserById(sel.id);
-    authUser = u?.user ?? null;
   }
-
-  const selBanned = sel ? isBanned(authUser?.banned_until) : false;
+  const selUser = sel ? userById.get(sel.id) : null;
+  const selBanned = sel ? bannedOf(sel.id) : false;
 
   return (
     <>
       <div className="space-y-6">
         <PageHeader title="Students" subtitle="Everyone who has registered on the platform." />
 
-        {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-        {ok && <p className="rounded-xl bg-[#e6f6d3] px-4 py-3 text-sm text-[#2f6b0f]">{ok}</p>}
+        {error && <Alert tone="error">{error}</Alert>}
+        {ok && <Alert tone="success">{ok}</Alert>}
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard label="Registered students" value={all.length} />
@@ -105,120 +120,126 @@ export default async function StudentsPage({
           <StatCard label="Banned" value={bannedCount} />
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white">
-          <form action="/admin/students" className="flex gap-2 border-b border-gray-200 p-4">
-            <input
-              name="q"
-              defaultValue={q}
-              placeholder="Search name, college, phone or email"
-              className="w-full max-w-sm rounded-xl border border-gray-300 px-4 py-2 text-sm outline-none focus:border-[#6db52e]"
-            />
-            <button className="rounded-xl bg-[#111] px-4 py-2 text-sm font-semibold text-white">Search</button>
+        <div className={`${ui.card} overflow-hidden`}>
+          <form
+            action="/admin/students"
+            className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-b border-[#E5E7E4] p-4 sm:max-w-lg"
+          >
+            <input name="q" defaultValue={q} placeholder="Search name, college, phone or email" className={ui.input} />
+            <button className={btn("primary", "h-10 px-5")}>Search</button>
           </form>
 
           {students.length === 0 ? (
-            <div className="px-6 py-16 text-center text-gray-500">No students found.</div>
+            <EmptyState
+              title="No students found"
+              description={needle ? "Try a different search term." : "Registered students will appear here."}
+            />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-wide text-gray-500">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">Student</th>
-                    <th className="px-5 py-3 font-semibold">Contact</th>
-                    <th className="px-5 py-3 font-semibold">Internships</th>
-                    <th className="px-5 py-3 font-semibold">Registered</th>
-                    <th className="px-5 py-3" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {students.map((s) => (
-                    <tr key={s.id} className="border-t border-gray-100 align-top">
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <Avatar name={s.full_name} />
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold">{s.full_name}</span>
-                              {bannedById.get(s.id) && (
-                                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-inset ring-red-200">
-                                  Banned
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs text-gray-500">
-                              {s.college} · {s.course}, {s.year}
-                            </div>
-                          </div>
+            <>
+              {/* Mobile: cards */}
+              <div className="divide-y divide-[#EEF0EC] md:hidden">
+                {students.map((s) => (
+                  <div key={s.id} className="p-4">
+                    <div className="flex items-start gap-3">
+                      <Avatar name={s.full_name} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-[#171717]">{s.full_name}</span>
+                          {bannedOf(s.id) && <Pill tone="rejected">Banned</Pill>}
                         </div>
-                      </td>
-                      <td className="px-5 py-4 text-gray-600">
-                        <div>{emailById.get(s.id)}</div>
-                        <div className="text-xs text-gray-500">{s.phone}</div>
-                      </td>
-                      <td className="px-5 py-4">
-                        {!s.applications?.length ? (
-                          <span className="text-xs text-gray-400">Not applied</span>
-                        ) : (
-                          <div className="flex flex-wrap gap-1.5">
-                            {s.applications.map((a: any) => (
-                              <span
-                                key={a.id}
-                                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${chip[a.status]}`}
-                              >
-                                {a.internships?.title?.replace(" Internship", "")}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-gray-600">{fmtDate(s.created_at)}</td>
-                      <td className="px-5 py-4 text-right">
-                        <Link
-                          href={viewHref(s.id)}
-                          scroll={false}
-                          className="rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold transition hover:bg-gray-50"
-                        >
-                          View →
-                        </Link>
-                      </td>
+                        <div className="text-xs text-[#737373]">
+                          {s.college} · {s.course}, {s.year}
+                        </div>
+                        <div className="mt-1 break-all text-xs text-[#525252]">{emailOf(s.id)}</div>
+                        <div className="text-xs text-[#737373]">{s.phone}</div>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <Internships list={s.applications} />
+                      <Link href={viewHref(s.id)} scroll={false} className={btn("secondary")}>
+                        View →
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet and desktop: table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[860px] text-left text-sm">
+                  <thead className="bg-[#FAFAF8]">
+                    <tr>
+                      <th className={ui.th}>Student</th>
+                      <th className={ui.th}>Contact</th>
+                      <th className={ui.th}>Internships</th>
+                      <th className={ui.th}>Registered</th>
+                      <th className={`${ui.th} text-right`}>Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {students.map((s) => (
+                      <tr key={s.id} className="border-t border-[#EEF0EC] transition hover:bg-[#FAFBF9]">
+                        <td className={ui.td}>
+                          <div className="flex items-center gap-3">
+                            <Avatar name={s.full_name} />
+                            <div className="min-w-0 max-w-[240px]">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="truncate font-semibold text-[#171717]">{s.full_name}</span>
+                                {bannedOf(s.id) && <Pill tone="rejected">Banned</Pill>}
+                              </div>
+                              <div className="truncate text-xs text-[#737373]">
+                                {s.college} · {s.course}, {s.year}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className={ui.td}>
+                          <div className="max-w-[240px] break-all text-[#525252]">{emailOf(s.id)}</div>
+                          <div className="text-xs text-[#737373]">{s.phone}</div>
+                        </td>
+                        <td className={ui.td}>
+                          <Internships list={s.applications} />
+                        </td>
+                        <td className={`${ui.td} whitespace-nowrap text-[#525252]`}>{fmtDate(s.created_at)}</td>
+                        <td className={`${ui.td} text-right`}>
+                          <Link href={viewHref(s.id)} scroll={false} className={btn("secondary")}>
+                            View →
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </div>
 
       {sel && (
         <Drawer closeHref={baseHref}>
-          <div className="flex items-center gap-3 border-b border-gray-200 px-5 py-4">
+          <div className="flex items-center gap-3 border-b border-[#E5E7E4] px-5 py-4">
             <Link
               href={baseHref}
               scroll={false}
               aria-label="Close"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-xl transition hover:bg-gray-100"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-xl transition hover:bg-[#F3F4F1]"
             >
               ✕
             </Link>
             <span className="text-lg font-bold">Student</span>
           </div>
 
-          <div className="flex-1 space-y-6 overflow-y-auto px-5 py-6 sm:px-8">
-            {/* Profile */}
-            <div className="rounded-2xl border border-gray-200 p-5">
+          <div className="flex-1 space-y-6 overflow-y-auto bg-[#F7F8F6] px-5 py-6 sm:px-8">
+            <div className={`${ui.card} p-5`}>
               <div className="flex items-center gap-4">
                 <Avatar name={sel.full_name} size="lg" />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-extrabold tracking-tight">{sel.full_name}</h2>
-                    {selBanned && (
-                      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-200">
-                        Banned
-                      </span>
-                    )}
+                    {selBanned && <Pill tone="rejected">Banned</Pill>}
                   </div>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-[#525252]">
                     {sel.college} · {sel.course}, {sel.year}
                   </p>
                 </div>
@@ -227,37 +248,35 @@ export default async function StudentsPage({
               <dl className="mt-5 grid gap-4 sm:grid-cols-2">
                 {(
                   [
-                    ["Email", authUser?.email ?? "-"],
+                    ["Email", selUser?.email ?? "-"],
                     ["Phone", sel.phone ?? "-"],
                     ["College", sel.college ?? "-"],
                     ["Course", sel.course ?? "-"],
                     ["Year", sel.year ?? "-"],
                     ["Registered", fmtDate(sel.created_at)],
-                    ["Last login", fmtDate(authUser?.last_sign_in_at)],
+                    ["Last login", fmtDate(selUser?.lastSignInAt)],
                   ] as [string, string][]
                 ).map(([k, v]) => (
                   <div key={k} className="min-w-0">
-                    <dt className="text-xs font-semibold uppercase tracking-widest text-gray-400">{k}</dt>
-                    <dd className="mt-1 break-words text-sm font-medium">{v}</dd>
+                    <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#A3A3A3]">{k}</dt>
+                    <dd className="mt-1 break-words text-sm font-medium text-[#171717]">{v}</dd>
                   </div>
                 ))}
               </dl>
             </div>
 
-            {/* Stats */}
             <div className="grid gap-3 sm:grid-cols-3">
               <StatCard label="Applied" value={apps.length} />
               <StatCard label="Approved" value={apps.filter((a) => a.status === "approved").length} />
               <StatCard label="Paid" value={apps.filter((a) => a.payment_status === "verified").length} />
             </div>
 
-            {/* Applications */}
             <div>
-              <div className="text-xs font-semibold uppercase tracking-widest text-gray-500">Applications</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#737373]">Applications</div>
 
               {apps.length === 0 ? (
-                <div className="mt-3 rounded-2xl border border-dashed border-gray-300 px-5 py-10 text-center text-sm text-gray-500">
-                  This student has not applied to any internship yet.
+                <div className={`${ui.card} mt-3 border-dashed`}>
+                  <EmptyState title="No applications" description="This student has not applied to any internship yet." />
                 </div>
               ) : (
                 <div className="mt-3 space-y-3">
@@ -270,11 +289,11 @@ export default async function StudentsPage({
                       : "-";
 
                     return (
-                      <div key={a.id} className="rounded-2xl border border-gray-200 p-4">
+                      <div key={a.id} className={`${ui.card} p-4`}>
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-bold">{a.internships?.title}</div>
-                            <div className="mt-0.5 text-xs text-gray-500">
+                            <div className="font-bold text-[#171717]">{a.internships?.title}</div>
+                            <div className="mt-0.5 text-xs text-[#737373]">
                               Applied {fmtDate(a.applied_at)} · ₹{a.internships?.fee}
                             </div>
                           </div>
@@ -286,22 +305,14 @@ export default async function StudentsPage({
 
                         {a.status === "approved" && (
                           <div className="mt-4">
-                            <div className="flex justify-between text-xs font-semibold text-gray-600">
+                            <div className="flex justify-between text-xs font-semibold text-[#737373]">
                               <span>Progress</span>
                               <span>
                                 {n}/{total} reviewed · avg {avg}
                               </span>
                             </div>
-                            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100">
-                              <div
-                                className="h-full rounded-full bg-[#7ed03b]"
-                                style={{ width: `${(n / total) * 100}%` }}
-                              />
-                            </div>
-                            <Link
-                              href={`/manage/${a.id}`}
-                              className="mt-4 inline-block rounded-lg bg-[#111] px-4 py-2 text-xs font-semibold text-white transition hover:bg-black/80"
-                            >
+                            <ProgressBar value={n} max={total} className="mt-1.5" />
+                            <Link href={`/manage/${a.id}`} className={`${btn("primary")} mt-4`}>
                               Manage tasks →
                             </Link>
                           </div>
@@ -313,7 +324,6 @@ export default async function StudentsPage({
               )}
             </div>
 
-            {/* Danger zone */}
             <DangerZone studentId={sel.id} name={sel.full_name ?? "this student"} banned={selBanned} q={q} />
           </div>
         </Drawer>

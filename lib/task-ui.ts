@@ -24,12 +24,12 @@ export const stateLabel: Record<TaskState, string> = {
 };
 
 export const stateStyle: Record<TaskState, string> = {
-  locked: "border-gray-200 bg-gray-50 text-gray-500",
-  pending: "border-sky-200 bg-sky-50 text-sky-700",
-  submitted: "border-[#7ed03b] bg-[#e6f6d3] text-[#2f6b0f]",
-  reviewed: "border-amber-300 bg-amber-50 text-amber-700",
-  changes: "border-red-200 bg-red-50 text-red-700",
-  missed: "border-gray-200 bg-gray-100 text-gray-500",
+  locked: "border-gray-200 bg-gray-100 text-gray-500",
+  pending: "border-yellow-300 bg-yellow-50 text-yellow-800",
+  submitted: "border-sky-200 bg-sky-50 text-sky-700",
+  reviewed: "border-[#7ed03b] bg-[#e6f6d3] text-[#2f6b0f]",
+  changes: "border-orange-300 bg-orange-50 text-orange-800",
+  missed: "border-red-200 bg-red-50 text-red-700",
 };
 
 export function getState(unlock: any, latest: any): TaskState {

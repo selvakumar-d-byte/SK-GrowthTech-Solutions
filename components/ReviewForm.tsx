@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { reviewSubmission } from "@/app/manage/actions";
+import SubmitButton from "@/components/SubmitButton";
+import { btn, ui } from "@/lib/admin-ui";
 
 export default function ReviewForm({
   submissionId,
@@ -18,44 +20,56 @@ export default function ReviewForm({
   const okFeedback = feedback.trim().length > 0;
 
   return (
-    <form action={reviewSubmission} className="mt-3 space-y-2">
+    <form action={reviewSubmission} className="mt-4 space-y-3 border-t border-[#EEF0EC] pt-4">
       <input type="hidden" name="submission_id" value={submissionId} />
       <input type="hidden" name="application_id" value={applicationId} />
-      <input
-        name="score"
-        type="number"
-        min={0}
-        max={100}
-        value={score}
-        onChange={(e) => setScore(e.target.value)}
-        placeholder="Score (0 to 100)"
-        className="w-44 rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#6db52e]"
-      />
-      <textarea
-        name="feedback"
-        value={feedback}
-        onChange={(e) => setFeedback(e.target.value)}
-        rows={3}
-        placeholder="Write feedback for the student (required)"
-        className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#6db52e]"
-      />
-      <div className="flex gap-2">
-        <button
+
+      <div className="grid gap-3 sm:grid-cols-[170px_1fr]">
+        <div>
+          <label className={ui.label}>Score (0 to 100)</label>
+          <input
+            name="score"
+            type="number"
+            min={0}
+            max={100}
+            value={score}
+            onChange={(e) => setScore(e.target.value)}
+            placeholder="e.g. 85"
+            className={ui.input}
+          />
+        </div>
+        <div>
+          <label className={ui.label}>Feedback (required)</label>
+          <textarea
+            name="feedback"
+            value={feedback}
+            onChange={(e) => setFeedback(e.target.value)}
+            rows={3}
+            placeholder="Write feedback for the student"
+            className={ui.textarea}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton
           name="decision"
           value="approved"
+          pendingText="Saving..."
           disabled={!okScore || !okFeedback}
-          className="rounded-full bg-[#7ed03b] px-5 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
+          className={btn("success", "h-10 px-5")}
         >
           Approve and score
-        </button>
-        <button
+        </SubmitButton>
+        <SubmitButton
           name="decision"
           value="rejected"
+          pendingText="Saving..."
           disabled={!okFeedback}
-          className="rounded-full border border-red-300 px-5 py-2 text-xs font-bold text-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className={btn("danger", "h-10 px-5")}
         >
           Request changes
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );

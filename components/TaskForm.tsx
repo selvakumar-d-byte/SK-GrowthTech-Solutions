@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import SubmitButton from "@/components/SubmitButton";
+import { btn, ui } from "@/lib/admin-ui";
 
 const TEMPLATE = `Objective:
 
@@ -32,7 +34,6 @@ export default function TaskForm({
   description: string;
 }) {
   const [desc, setDesc] = useState(description);
-  const input = "w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#6db52e]";
 
   return (
     <form action={action} className="space-y-4">
@@ -41,18 +42,20 @@ export default function TaskForm({
       <input type="hidden" name="day" value={day} />
 
       <div>
-        <label className="mb-1.5 block text-sm font-semibold text-gray-700">Title</label>
-        <input name="title" required defaultValue={title} maxLength={120} className={input} />
+        <label className={ui.label}>Title</label>
+        <input name="title" required defaultValue={title} maxLength={120} className={ui.input} />
       </div>
 
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-3">
-          <label className="text-sm font-semibold text-gray-700">Description (shown to students)</label>
+          <label className="text-xs font-semibold uppercase tracking-wider text-[#737373]">
+            Description (shown to students)
+          </label>
           {desc.trim() === "" && (
             <button
               type="button"
               onClick={() => setDesc(TEMPLATE)}
-              className="text-xs font-semibold text-[#2f6b0f] underline"
+              className="text-xs font-semibold text-[#2F6B0F] underline"
             >
               Insert template
             </button>
@@ -64,14 +67,14 @@ export default function TaskForm({
           onChange={(e) => setDesc(e.target.value)}
           rows={14}
           maxLength={8000}
-          className={`${input} font-mono leading-relaxed`}
+          className={`${ui.textarea} font-mono leading-relaxed`}
         />
-        <div className="mt-1 text-right text-xs text-gray-400">{desc.length} / 8000</div>
+        <div className="mt-1 text-right text-xs text-[#A3A3A3]">{desc.length} / 8000</div>
       </div>
 
-      <button className="rounded-full bg-[#7ed03b] px-8 py-2.5 text-sm font-bold transition hover:brightness-95">
+      <SubmitButton pendingText="Saving..." className={btn("primary", "h-10 px-6")}>
         Save task
-      </button>
+      </SubmitButton>
     </form>
   );
 }

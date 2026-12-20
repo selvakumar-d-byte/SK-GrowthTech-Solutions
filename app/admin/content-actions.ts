@@ -79,4 +79,4 @@ export async function deleteAnnouncement(formData: FormData) {
   if (!id) return;
   await supabase.from("announcements").delete().eq("id", id);
   revalidatePath("/", "layout");
-}
+};

@@ -1,9 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui";
+import { fetchAllRows } from "@/lib/fetch-all";
 import { createBatch, setBatchActive, deleteBatch } from "@/app/admin/batch-actions";
-
-const input =
-  "w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm outline-none focus:border-[#6db52e]";
+import SubmitButton from "@/components/SubmitButton";
+import { Alert, EmptyState, PageHeader, Pill, StatCard } from "@/components/ui";
+import { btn, ui } from "@/lib/admin-ui";
 
 const fmt = (d: string) =>
   new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", {
@@ -21,17 +21,21 @@ export default async function BatchesPage({
   const { ok, error } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data: batches }, { data: appsData }] = await Promise.all([
+  const [{ data: batches }, apps] = await Promise.all([
     supabase.from("batches").select("id, name, start_date, end_date, is_active").order("start_date", { ascending: false }),
-    supabase.from("applications").select("batch_id, status, internships(title)"),
+    fetchAllRows<any>((from, to) =>
+      supabase.from("applications").select("id, batch_id, status, internships(title)").order("id").range(from, to)
+    ),
   ]);
-  const apps: any[] = appsData ?? [];
+  const list = batches ?? [];
 
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const phase = (b: any) =>
     today < b.start_date ? "Upcoming" : b.end_date && today > b.end_date ? "Completed" : "Running";
 
   const noBatch = apps.filter((a) => !a.batch_id && a.status === "approved").length;
+  const inBatches = apps.filter((a) => a.batch_id && a.status === "approved").length;
+  const running = list.filter((b) => phase(b) === "Running").length;
 
   return (
     <div className="space-y-6">
@@ -40,52 +44,62 @@ export default async function BatchesPage({
         subtitle="Group students into batches. Choose a batch when you approve an application."
       />
 
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Batches" value={list.length} />
+        <StatCard label="Active" value={list.filter((b) => b.is_active).length} />
+        <StatCard label="Running now" value={running} />
+        <StatCard label="Students in batches" value={inBatches} />
+      </div>
+
       {noBatch > 0 && (
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <Alert tone="warning">
           {noBatch} approved student{noBatch === 1 ? "" : "s"} {noBatch === 1 ? "has" : "have"} no batch yet. Open the
           student from Applications, then use Manage to assign a batch.
-        </p>
+        </Alert>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
-        <section className="rounded-2xl border border-gray-200 bg-white p-6">
+      <div className="grid items-start gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
+        <section className={`${ui.card} p-5 sm:p-6`}>
           <h2 className="text-lg font-bold">New batch</h2>
 
-          {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-          {ok && <p className="mt-4 rounded-xl bg-[#e6f6d3] px-4 py-3 text-sm text-[#2f6b0f]">{ok}</p>}
+          {error && (
+            <div className="mt-4">
+              <Alert tone="error">{error}</Alert>
+            </div>
+          )}
+          {ok && (
+            <div className="mt-4">
+              <Alert tone="success">{ok}</Alert>
+            </div>
+          )}
 
           <form action={createBatch} className="mt-4 space-y-3">
-            <input name="name" required maxLength={60} placeholder="Batch name (e.g., Batch 1: Jan 2027)" className={input} />
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-gray-500">
-                Start date
-              </label>
-              <input name="start_date" type="date" required className={input} />
+              <label className={ui.label}>Batch name</label>
+              <input name="name" required maxLength={60} placeholder="e.g., Batch 1: Jan 2027" className={ui.input} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-gray-500">
-                End date (optional)
-              </label>
-              <input name="end_date" type="date" className={input} />
+              <label className={ui.label}>Start date</label>
+              <input name="start_date" type="date" required className={ui.input} />
             </div>
-            <button className="w-full rounded-xl bg-[#7ed03b] py-3 text-sm font-bold transition hover:brightness-95">
+            <div>
+              <label className={ui.label}>End date (optional)</label>
+              <input name="end_date" type="date" className={ui.input} />
+            </div>
+            <SubmitButton pendingText="Creating..." className={btn("primary", "h-10 w-full")}>
               Create batch
-            </button>
+            </SubmitButton>
           </form>
         </section>
 
         <section>
-          <div className="mb-3 text-sm font-semibold text-gray-500">
-            {batches?.length ?? 0} batch{(batches?.length ?? 0) === 1 ? "" : "es"}
-          </div>
-
-          {!batches?.length ? (
-            <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center text-gray-500">
-              No batches yet. Create the first one.
+          {list.length === 0 ? (
+            <div className={ui.card}>
+              <EmptyState title="No batches yet" description="Create the first batch to start grouping students." />
             </div>
           ) : (
             <div className="space-y-4">
-              {batches.map((b) => {
+              {list.map((b) => {
                 const mine = apps.filter((a) => a.batch_id === b.id);
                 const approved = mine.filter((a) => a.status === "approved");
                 const byInternship = new Map<string, number>();
@@ -96,76 +110,56 @@ export default async function BatchesPage({
                 const p = phase(b);
 
                 return (
-                  <div key={b.id} className="rounded-2xl border border-gray-200 bg-white p-5">
+                  <div key={b.id} className={`${ui.card} p-5`}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-lg font-bold">{b.name}</h3>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
-                              p === "Running"
-                                ? "bg-[#e6f6d3] text-[#2f6b0f] ring-[#c5e8a0]"
-                                : p === "Upcoming"
-                                  ? "bg-blue-50 text-blue-700 ring-blue-200"
-                                  : "bg-gray-100 text-gray-600 ring-gray-200"
-                            }`}
-                          >
-                            {p}
-                          </span>
-                          {!b.is_active && (
-                            <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
-                              Archived
-                            </span>
-                          )}
+                          <h3 className="text-lg font-bold text-[#171717]">{b.name}</h3>
+                          <Pill tone={p === "Running" ? "approved" : p === "Upcoming" ? "submitted" : "neutral"}>{p}</Pill>
+                          {!b.is_active && <Pill tone="neutral">Archived</Pill>}
                         </div>
-                        <div className="mt-1 text-sm text-gray-500">
+                        <div className="mt-1 text-sm text-[#737373]">
                           {fmt(b.start_date)}
                           {b.end_date ? ` to ${fmt(b.end_date)}` : " onwards"}
                         </div>
                       </div>
 
                       <div className="text-right">
-                        <div className="text-2xl font-extrabold">{approved.length}</div>
-                        <div className="text-xs text-gray-500">approved students</div>
+                        <div className="text-2xl font-extrabold leading-none text-[#171717]">{approved.length}</div>
+                        <div className="mt-1 text-xs text-[#737373]">approved students</div>
                       </div>
                     </div>
 
                     {byInternship.size > 0 && (
                       <div className="mt-4 flex flex-wrap gap-2">
                         {[...byInternship.entries()].map(([t, n]) => (
-                          <span key={t} className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
+                          <Pill key={t} tone="neutral">
                             {t.replace(" Internship", "")}: {n}
-                          </span>
+                          </Pill>
                         ))}
                       </div>
                     )}
 
-                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
-                      <a
-                        href={`/admin/export/applications?batch=${b.id}`}
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold transition hover:bg-gray-50"
-                      >
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EEF0EC] pt-4">
+                      <a href={`/admin/export/applications?batch=${b.id}`} className={btn("secondary")}>
                         Export applications
                       </a>
-                      <a
-                        href={`/admin/export/scores?batch=${b.id}`}
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold transition hover:bg-gray-50"
-                      >
+                      <a href={`/admin/export/scores?batch=${b.id}`} className={btn("secondary")}>
                         Export scores
                       </a>
                       <form action={setBatchActive}>
                         <input type="hidden" name="batch_id" value={b.id} />
                         <input type="hidden" name="active" value={String(!b.is_active)} />
-                        <button className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold transition hover:bg-gray-50">
+                        <SubmitButton pendingText="Saving..." className={btn("secondary")}>
                           {b.is_active ? "Archive" : "Make active"}
-                        </button>
+                        </SubmitButton>
                       </form>
                       {mine.length === 0 && (
                         <form action={deleteBatch}>
                           <input type="hidden" name="batch_id" value={b.id} />
-                          <button className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50">
+                          <SubmitButton pendingText="Deleting..." className={btn("danger")}>
                             Delete
-                          </button>
+                          </SubmitButton>
                         </form>
                       )}
                     </div>
@@ -178,4 +172,4 @@ export default async function BatchesPage({
       </div>
     </div>
   );
-}
+} 

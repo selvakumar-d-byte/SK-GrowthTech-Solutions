@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { PageHeader } from "@/components/ui";
+import { Alert, EmptyState, PageHeader, Pill, ProgressBar } from "@/components/ui";
 import TaskForm from "@/components/TaskForm";
 import { updateTask } from "@/app/admin/content-actions";
+import { ui } from "@/lib/admin-ui";
 
 const PLACEHOLDER = "Full task instructions will appear here.";
 
@@ -26,80 +27,89 @@ export default async function TasksPage({
         .order("day_number")
     : { data: [] as any[] };
 
-  const ready = (t: any) => !!t.description && t.description.trim() !== PLACEHOLDER && t.description.trim().length > 40;
-  const readyCount = (tasks ?? []).filter(ready).length;
+  const ready = (t: any) =>
+    !!t.description && t.description.trim() !== PLACEHOLDER && t.description.trim().length > 40;
+  const taskList = tasks ?? [];
+  const readyCount = taskList.filter(ready).length;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Tasks"
-        subtitle="Edit the title and instructions of each task. Students see changes immediately once a task is unlocked for them."
+        subtitle="Edit the title and instructions of each task. Students see changes as soon as a task is unlocked for them."
       />
 
-      <div className="flex flex-wrap gap-2">
-        {list.map((i) => (
-          <Link
-            key={i.id}
-            href={`/admin/tasks?internship=${i.slug}`}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-              current?.id === i.id ? "bg-[#111] text-white" : "bg-white text-gray-700 ring-1 ring-gray-200 hover:bg-gray-100"
-            }`}
-          >
-            {i.title}
-          </Link>
-        ))}
-      </div>
-
-      {current && (
-        <div className="text-sm text-gray-600">
-          <b>{readyCount}</b> of {tasks?.length ?? 0} tasks have instructions.
+      {list.length === 0 ? (
+        <div className={ui.card}>
+          <EmptyState title="No internships" description="Create an internship first to manage its tasks." />
         </div>
-      )}
+      ) : (
+        <>
+          <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-[#F3F4F1] p-1">
+            {list.map((i) => (
+              <Link
+                key={i.id}
+                href={`/admin/tasks?internship=${i.slug}`}
+                aria-current={current?.id === i.id ? "page" : undefined}
+                className={`inline-flex h-8 items-center rounded-lg px-3.5 text-[13px] font-semibold transition ${
+                  current?.id === i.id
+                    ? "bg-white text-[#171717] shadow-sm ring-1 ring-[#E5E7E4]"
+                    : "text-[#737373] hover:text-[#171717]"
+                }`}
+              >
+                {i.title}
+              </Link>
+            ))}
+          </div>
 
-      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {saved && <p className="rounded-xl bg-[#e6f6d3] px-4 py-3 text-sm text-[#2f6b0f]">Task {saved} saved.</p>}
-
-      <div className="space-y-3">
-        {(tasks ?? []).map((t: any) => (
-          <details
-            key={t.id}
-            open={saved === String(t.day_number) || (!!error && !saved && t.day_number === 1)}
-            className="group rounded-2xl border border-gray-200 bg-white"
-          >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-              <div className="flex min-w-0 items-center gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-100 font-bold">
-                  {t.day_number}
-                </span>
-                <span className="truncate font-bold">{t.title}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
-                    ready(t)
-                      ? "bg-[#e6f6d3] text-[#2f6b0f] ring-[#c5e8a0]"
-                      : "bg-amber-50 text-amber-700 ring-amber-200"
-                  }`}
-                >
-                  {ready(t) ? "Ready" : "Needs content"}
-                </span>
-                <span className="text-gray-400 transition group-open:rotate-180">▾</span>
-              </div>
-            </summary>
-
-            <div className="border-t border-gray-200 p-5">
-              <TaskForm
-                action={updateTask}
-                taskId={t.id}
-                slug={current!.slug}
-                day={t.day_number}
-                title={t.title}
-                description={t.description ?? ""}
-              />
+          <div className={`${ui.card} p-5`}>
+            <div className="flex items-center justify-between text-sm font-semibold">
+              <span>Instructions written</span>
+              <span className="text-[#737373]">
+                {readyCount} of {taskList.length} tasks
+              </span>
             </div>
-          </details>
-        ))}
-      </div>
+            <ProgressBar value={readyCount} max={taskList.length} className="mt-2.5" />
+          </div>
+
+          {error && <Alert tone="error">{error}</Alert>}
+          {saved && <Alert tone="success">Task {saved} saved.</Alert>}
+
+          <div className="space-y-3">
+            {taskList.map((t: any) => (
+              <details
+                key={t.id}
+                open={saved === String(t.day_number) || (!!error && !saved && t.day_number === 1)}
+                className={`group ${ui.card}`}
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3F4F1] font-bold">
+                      {t.day_number}
+                    </span>
+                    <span className="truncate font-bold text-[#171717]">{t.title}</span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <Pill tone={ready(t) ? "approved" : "pending"}>{ready(t) ? "Ready" : "Needs content"}</Pill>
+                    <span className="text-[#A3A3A3] transition group-open:rotate-180">▾</span>
+                  </div>
+                </summary>
+
+                <div className="border-t border-[#E5E7E4] p-5">
+                  <TaskForm
+                    action={updateTask}
+                    taskId={t.id}
+                    slug={current!.slug}
+                    day={t.day_number}
+                    title={t.title}
+                    description={t.description ?? ""}
+                  />
+                </div>
+              </details>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

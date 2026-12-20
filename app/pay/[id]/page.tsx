@@ -67,11 +67,15 @@ export default async function PayPage({
     </>
   );
 
-  if (a.status !== "approved") {
+  if (a.status === "rejected") {
     return (
       <Shell>
         <p className="mt-6 rounded-2xl border border-gray-200 p-6 text-gray-700">
-          Payment opens after your application is approved. Your application is currently {a.status}.
+          This application was not approved. If you have already paid, we will refund you as per our{" "}
+          <Link href="/refund" className="font-semibold text-[#3d6b12] underline">
+            Refund Policy
+          </Link>
+          . For help, contact us at {SITE.email} or on WhatsApp {SITE.phone}.
         </p>
       </Shell>
     );
@@ -85,10 +89,17 @@ export default async function PayPage({
           <p className="mt-1 text-sm text-gray-700">
             Thank you. Your payment of ₹{fee} has been verified.
             {latest?.utr ? ` UTR: ${latest.utr}.` : ""}
+            {a.status === "pending" ? " Your application is now under review." : ""}
           </p>
-          <Link href={`/program/${id}`} className="mt-5 inline-block rounded-full bg-[#7ed03b] px-6 py-3 font-bold">
-            Open program
-          </Link>
+          {a.status === "approved" ? (
+            <Link href={`/program/${id}`} className="mt-5 inline-block rounded-full bg-[#7ed03b] px-6 py-3 font-bold">
+              Open program
+            </Link>
+          ) : (
+            <Link href="/dashboard" className="mt-5 inline-block rounded-full border border-gray-300 bg-white px-6 py-3 font-bold">
+              Back to dashboard
+            </Link>
+          )}
         </div>
       </Shell>
     );
@@ -136,21 +147,25 @@ export default async function PayPage({
       {ok && <p className="mt-5 rounded-xl bg-[#e6f6d3] px-4 py-3 text-sm text-[#2f6b0f]">{ok}</p>}
       {rejected && (
         <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-          Your last payment proof (UTR {latest.utr}) could not be verified: {latest.reject_reason}. Please check and
-          submit again.
+          Your last payment proof (UTR {latest.utr}) could not be verified: {latest.reject_reason}. Please check and pay
+          again, then submit the new UTR.
         </p>
       )}
 
-      <div className="mt-6 rounded-2xl border border-gray-200 p-6">
+      <p className="mt-5 text-sm text-gray-600">
+        {a.status === "approved"
+          ? "Your application is approved. Pay the program fee to get your tasks unlocked."
+          : "Pay the program fee to complete your application. We verify your payment and approve your application."}
+      </p>
+
+      <div className="mt-5 rounded-2xl border border-gray-200 p-6">
         <div className="text-sm font-semibold uppercase tracking-widest text-gray-500">Amount to pay</div>
         <div className="mt-1 text-4xl font-extrabold">₹{fee}</div>
       </div>
 
-      {/* Step 1 */}
       <section className="mt-6 rounded-2xl border border-gray-200 p-6">
         <h2 className="text-lg font-bold">Step 1. Pay with UPI</h2>
 
-        {/* Phone */}
         <div className="mt-4 md:hidden">
           <a
             href={link}
@@ -163,7 +178,6 @@ export default async function PayPage({
           </p>
         </div>
 
-        {/* Laptop */}
         <div className="mt-4 hidden items-center gap-6 md:flex">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt="UPI QR code" width={200} height={200} className="rounded-xl border border-gray-200 p-2" />
@@ -172,9 +186,7 @@ export default async function PayPage({
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               <li>Open any UPI app on your phone.</li>
               <li>Scan this QR code.</li>
-              <li>
-                Check that the amount is ₹{fee} and pay.
-              </li>
+              <li>Check that the amount is ₹{fee} and pay.</li>
             </ol>
           </div>
         </div>
@@ -194,7 +206,6 @@ export default async function PayPage({
         </div>
       </section>
 
-      {/* Step 2 */}
       <section className="mt-6 rounded-2xl border border-gray-200 p-6">
         <h2 className="text-lg font-bold">Step 2. Submit your UTR</h2>
         <p className="mt-1 text-sm text-gray-600">

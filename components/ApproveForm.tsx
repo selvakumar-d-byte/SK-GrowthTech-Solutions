@@ -1,4 +1,6 @@
 import { setApplicationStatus } from "@/app/admin/actions";
+import SubmitButton from "@/components/SubmitButton";
+import { btn, ui } from "@/lib/admin-ui";
 
 export default function ApproveForm({
   applicationId,
@@ -17,7 +19,7 @@ export default function ApproveForm({
         name="batch_id"
         defaultValue={defaultBatchId ?? ""}
         aria-label="Batch"
-        className="max-w-[150px] rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs"
+        className={`${ui.selectSm} w-[140px]`}
       >
         <option value="">No batch</option>
         {batches.map((b) => (
@@ -26,9 +28,9 @@ export default function ApproveForm({
           </option>
         ))}
       </select>
-      <button className="rounded-lg bg-[#7ed03b] px-3 py-1.5 text-xs font-semibold text-[#111] transition hover:brightness-95">
+      <SubmitButton pendingText="Approving..." className={btn("success")}>
         Approve
-      </button>
+      </SubmitButton>
     </form>
   );
 }

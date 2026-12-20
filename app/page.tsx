@@ -7,6 +7,7 @@ import Tilt from "@/components/Tilt";
 import Faq from "@/components/Faq";
 import Footer from "@/components/Footer";
 import Splash from "@/components/Splash";
+import PromiseSection from "@/components/PromiseSection";
 import { createClient } from "@/lib/supabase/server";
 
 const wrap = "mx-auto max-w-7xl px-6 sm:px-10 lg:px-12";
@@ -213,8 +214,8 @@ export default async function Home() {
           <div className="mt-12 grid gap-6 md:grid-cols-5">
             {[
               ["Register", "Create your student account and verify your email."],
-              ["Apply", "Choose an internship and submit your application."],
-              ["Get Approved", "Our team reviews and approves your application."],
+              ["Apply and pay", "Choose an internship, submit your application and pay the program fee by UPI."],
+              ["Get Approved", "Our team verifies your payment and approves your application."],
               ["Complete Tasks", "Submit daily tasks and receive mentor feedback."],
               ["Get Certified", "Receive your certificate after completing all 7 days."],
             ].map(([t, d], idx) => (
@@ -230,6 +231,9 @@ export default async function Home() {
             ))}
           </div>
         </section>
+
+        {/* Promises */}
+        <PromiseSection />
 
         {/* Why choose us */}
         <section className="bg-gray-50 py-14 sm:py-20 lg:py-28">

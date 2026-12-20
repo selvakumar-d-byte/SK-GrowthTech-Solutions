@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { Avatar, PageHeader, StatCard } from "@/components/ui";
+import { Avatar, StatCard } from "@/components/ui";
 
 export default async function MentorPage() {
   const supabase = await createClient();
@@ -45,15 +45,18 @@ export default async function MentorPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My students" subtitle="Students in the internships assigned to you." />
+      <header className="rounded-3xl bg-[#111] px-6 py-8 text-white sm:px-10">
+        <h1 className="text-2xl font-extrabold sm:text-3xl">My students</h1>
+        <p className="mt-2 text-sm text-gray-300">
+          {totalWaiting
+            ? `${totalWaiting} submission${totalWaiting === 1 ? " is" : "s are"} waiting for your review.`
+            : "You are all caught up."}
+        </p>
+      </header>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard label="Active students" value={apps.length} />
-        <StatCard
-          label="Awaiting review"
-          value={totalWaiting}
-          hint={totalWaiting ? "Submissions need your review" : "All caught up"}
-        />
+        <StatCard label="Awaiting review" value={totalWaiting} />
         <StatCard label="Completed all tasks" value={completed} />
       </div>
 
@@ -65,15 +68,15 @@ export default async function MentorPage() {
         [...groups.entries()].map(([title, list]) => {
           const sorted = [...list].sort((x, y) => (waiting.get(y.id) ?? 0) - (waiting.get(x.id) ?? 0));
           return (
-            <section key={title} className="rounded-2xl border border-gray-200 bg-white">
-              <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+            <section key={title}>
+              <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-lg font-bold">{title}</h2>
                 <span className="text-sm text-gray-500">
                   {list.length} student{list.length === 1 ? "" : "s"}
                 </span>
               </div>
 
-              <div className="divide-y divide-gray-100">
+              <div className="mt-3 grid gap-4 xl:grid-cols-2">
                 {sorted.map((a) => {
                   const s: any = student.get(a.student_id);
                   const n = waiting.get(a.id) ?? 0;
@@ -84,53 +87,39 @@ export default async function MentorPage() {
                     <Link
                       key={a.id}
                       href={`/manage/${a.id}`}
-                      className="flex flex-wrap items-center gap-4 px-5 py-4 transition hover:bg-gray-50"
+                      className={`block rounded-2xl border bg-white p-5 transition hover:border-[#6db52e] hover:shadow-md ${n ? "border-[#7ed03b]" : "border-[#e5e7e4]"}`}
                     >
-                      <Avatar name={s?.full_name} />
-                      <div className="min-w-0 flex-1 basis-52">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold">{s?.full_name ?? "Student"}</span>
-                          {a.batches?.name && (
-                            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
-                              {a.batches.name}
-                            </span>
-                          )}
+                      <div className="flex items-start gap-3">
+                        <Avatar name={s?.full_name} />
+                        <div className="min-w-0 flex-1">
+                          <div className="break-words font-bold">{s?.full_name ?? "Student"}</div>
+                          {a.batches?.name && <div className="text-xs font-semibold text-gray-600">{a.batches.name}</div>}
                         </div>
+                        <span
+                          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${n ? "bg-[#7ed03b] text-[#111]" : "bg-gray-100 text-gray-500"}`}
+                        >
+                          {n ? `${n} to review` : "Up to date"}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 break-words text-xs text-gray-500">
                         {s?.details_visible ? (
-                          <>  
-                            <div className="text-xs text-gray-500">
-                              {s.college} · {s.course}, {s.year}
-                            </div>
-                            <div className="text-xs text-gray-400">{s.phone}</div>
+                          <>
+                            <div>{s.college} · {s.course}, {s.year}</div>
+                            <div>{s.phone}</div>
                           </>
                         ) : (
-                          <div className="text-xs text-gray-400">Contact details are not shared with you</div>
+                          "Contact details are not shared with you"
                         )}
                       </div>
 
-                      <div className="w-40">
-                        <div className="flex justify-between text-xs font-semibold text-gray-600">
-                          <span>Progress</span>
-                          <span>
-                            {reviewed}/{total}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100">
-                          <div
-                            className="h-full rounded-full bg-[#7ed03b]"
-                            style={{ width: `${(reviewed / total) * 100}%` }}
-                          />
-                        </div>
+                      <div className="mt-4 flex justify-between text-xs font-semibold text-gray-600">
+                        <span>Tasks reviewed</span>
+                        <span>{reviewed}/{total}</span>
                       </div>
-
-                      {n > 0 ? (
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-200">
-                          {n} to review
-                        </span>
-                      ) : (
-                        <span className="text-xs font-semibold text-gray-400">Up to date</span>
-                      )}
-                      <span className="text-gray-400">→</span>
+                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-100">
+                        <div className="h-full rounded-full bg-[#7ed03b]" style={{ width: `${(reviewed / total) * 100}%` }} />
+                      </div>
                     </Link>
                   );
                 })}

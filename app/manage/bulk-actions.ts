@@ -26,6 +26,15 @@ export async function bulkUnlock(formData: FormData) {
   const day = Number(formData.get("day"));
   const days = Math.min(30, Math.max(1, Number(formData.get("days")) || 1));
 
+  // When the form was built from the student table, only the ticked students are unlocked.
+  const scoped = String(formData.get("scoped") ?? "") === "1";
+  const wanted = new Set(
+    formData
+      .getAll("ids")
+      .map(String)
+      .filter((id) => UUID.test(id))
+  );
+
   const params = new URLSearchParams({
     internship: internshipId,
     batch,
@@ -34,11 +43,15 @@ export async function bulkUnlock(formData: FormData) {
   });
   const back = (extra: Record<string, string>): never => {
     Object.entries(extra).forEach(([k, v]) => params.set(k, v));
+    params.set("t", String(Date.now())); // resets the selection on the page
     redirect(`/manage/bulk?${params.toString()}`);
   };
 
   if (!UUID.test(internshipId) || !Number.isInteger(day)) {
     return back({ error: "Please choose an internship and a task." });
+  }
+  if (scoped && wanted.size === 0) {
+    return back({ error: "Select at least one student to unlock." });
   }
 
   // Mentors can use this only for internships assigned to them
@@ -60,18 +73,25 @@ export async function bulkUnlock(formData: FormData) {
     .maybeSingle();
   if (!task) return back({ error: "Task not found." });
 
-  let q = supabase
-    .from("applications")
-    .select("id, payment_status")
-    .eq("internship_id", internshipId)
-    .eq("status", "approved");
-  if (batch === "none") q = q.is("batch_id", null);
-  else if (batch !== "all") q = q.eq("batch_id", batch);
-  const { data: apps } = await q;
+  // Read every approved application (Supabase returns at most 1000 rows per request)
+  const all: { id: string; payment_status: string }[] = [];
+  for (let from = 0; from < 5000; from += 1000) {
+    let q = supabase
+      .from("applications")
+      .select("id, payment_status")
+      .eq("internship_id", internshipId)
+      .eq("status", "approved");
+    if (batch === "none") q = q.is("batch_id", null);
+    else if (batch !== "all") q = q.eq("batch_id", batch);
+    const { data } = await q.order("id").range(from, from + 999);
+    all.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
 
-  const all = apps ?? [];
-  const verifiedIds = all.filter((a) => a.payment_status === "verified").map((a) => a.id);
-  const unpaid = all.length - verifiedIds.length;
+  // Only applications that really match this internship and batch can be picked
+  const pool = scoped ? all.filter((a) => wanted.has(a.id)) : all;
+  const verifiedIds = pool.filter((a) => a.payment_status === "verified").map((a) => a.id);
+  const unpaid = pool.length - verifiedIds.length;
 
   const already = new Set<string>();
   for (const part of chunk(verifiedIds, 50)) {
